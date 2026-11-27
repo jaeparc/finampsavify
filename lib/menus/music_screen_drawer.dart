@@ -8,6 +8,7 @@ import 'package:finamp/components/MusicScreen/view_list_tile.dart';
 import 'package:finamp/components/finamp_icon.dart';
 import 'package:finamp/l10n/app_localizations.dart';
 import 'package:finamp/models/finamp_models.dart';
+import 'package:finamp/screens/deezer_search_screen.dart';
 import 'package:finamp/screens/downloads_screen.dart';
 import 'package:finamp/screens/logs_screen.dart';
 import 'package:finamp/screens/playback_history_screen.dart';
@@ -137,6 +138,19 @@ class MusicScreenDrawer extends ConsumerWidget {
                       ),
                       const OfflineModeSwitchListTile(),
                       const OfflineModeStatusLabel(),
+                      if (Platform.isAndroid)
+                        ListTile(
+                          leading: const Padding(
+                            padding: EdgeInsets.only(left: 2.0, right: 12.0),
+                            child: Icon(Icons.search, size: 20.0),
+                          ),
+                          title: Text(context.l10n.deezerSearch, style: const TextStyle(fontSize: 15.0)),
+                          enabled: !ref.watch(finampSettingsProvider.isOffline),
+                          onTap: () => Navigator.of(
+                            context,
+                          ).push(MaterialPageRoute<void>(builder: (_) => const DeezerSearchScreen())),
+                          dense: true,
+                        ),
                       ListTile(
                         leading: const Padding(
                           padding: EdgeInsets.only(left: 2.0, right: 12.0),

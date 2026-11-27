@@ -34,7 +34,13 @@ import 'new_page_progress_indicator.dart';
 final musicScreenRefreshStream = StreamController<void>.broadcast();
 
 class MusicScreenTabView extends ConsumerStatefulWidget {
-  const MusicScreenTabView({super.key, required this.displayable, this.refresh, this.allowTrackGestures = false});
+  const MusicScreenTabView({
+    super.key,
+    required this.displayable,
+    this.refresh,
+    this.allowTrackGestures = false,
+    this.emptySearchAction,
+  });
 
   // TODO does it even make sense to allow things this generic?  How much simplification would going from this to
   // moving everythign that isn't an actual music screen back out of here?
@@ -42,6 +48,7 @@ class MusicScreenTabView extends ConsumerStatefulWidget {
   final MusicRefreshCallback? refresh;
 
   final bool allowTrackGestures;
+  final Widget? emptySearchAction;
 
   SortAndFilterConfiguration get sortConfig => displayable is FinampSortable
       ? (displayable as FinampSortable).sortConfig
@@ -235,7 +242,12 @@ class _MusicScreenTabViewState extends ConsumerState<MusicScreenTabView>
     }
 
     final Widget emptyListIndicator;
-    if (widget.displayable is UnavailableHomeSectionPlayable) {
+    if (widget.emptySearchAction case final Widget action) {
+      emptyListIndicator = Padding(
+        padding: const EdgeInsets.all(16),
+        child: Center(child: action),
+      );
+    } else if (widget.displayable is UnavailableHomeSectionPlayable) {
       emptyListIndicator = Padding(
         padding: const EdgeInsets.symmetric(vertical: 16.0, horizontal: 32.0),
         child: Text(

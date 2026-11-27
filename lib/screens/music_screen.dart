@@ -4,6 +4,7 @@ import 'package:finamp/components/HomeScreen/finamp_music_screen_header.dart';
 import 'package:finamp/components/HomeScreen/home_screen_content.dart';
 import 'package:finamp/components/MusicScreen/artist_type_selection_row.dart';
 import 'package:finamp/components/MusicScreen/music_screen_tab_view.dart';
+import 'package:finamp/components/MusicScreen/savify_search_panel.dart';
 import 'package:finamp/components/MusicScreen/sort_and_filter_row.dart';
 import 'package:finamp/components/global_snackbar.dart';
 import 'package:finamp/components/now_playing_bar.dart';
@@ -50,6 +51,7 @@ class _MusicScreenState extends ConsumerState<MusicScreen> with TickerProviderSt
   bool isSearching = false;
   TextEditingController textEditingController = TextEditingController();
   String? searchQuery;
+  bool _showSavifySearch = false;
   final Map<ContentType, MusicRefreshCallback> refreshMap = {};
   final Map<ContentType, SortAndFilterController> sortAndFilterControllerMap = {};
 
@@ -76,6 +78,7 @@ class _MusicScreenState extends ConsumerState<MusicScreen> with TickerProviderSt
       textEditingController.clear();
       searchQuery = null;
       isSearching = false;
+      _showSavifySearch = false;
     });
   }
 
@@ -226,6 +229,12 @@ class _MusicScreenState extends ConsumerState<MusicScreen> with TickerProviderSt
     // If this setting changes, the appbar will change its preferred height, so we need to rebuild the scaffold.
     ref.watch(finampSettingsProvider.showQuickActionsBanner);
 
+    final savifyQuery = searchQuery?.trim() ?? '';
+    final canSearchSavify =
+        widget.showHeader &&
+        isSearching &&
+        GetIt.instance<FinampUserHelper>().currentUser?.isLocal == false &&
+        !ref.watch(finampSettingsProvider.isOffline);
     return PopScope(
       canPop: !isSearching,
       onPopInvokedWithResult: (popped, result) {
@@ -269,7 +278,7 @@ class _MusicScreenState extends ConsumerState<MusicScreen> with TickerProviderSt
         ),
         body: Builder(
           builder: (context) {
-            final child = TabBarView(
+            final tabs = TabBarView(
               controller: _tabController,
               physics: ref.watch(finampSettingsProvider.disableGesture) || MediaQuery.disableAnimationsOf(context)
                   ? const NeverScrollableScrollPhysics()
@@ -337,6 +346,17 @@ class _MusicScreenState extends ConsumerState<MusicScreen> with TickerProviderSt
                           refresh: refreshMap[tabType],
                           allowTrackGestures: widget.singleTabConfig != null,
                           displayable: displayable,
+                          emptySearchAction: canSearchSavify && !_showSavifySearch && savifyQuery.length >= 2
+                              ? TextButton.icon(
+                                  onPressed: () => setState(() => _showSavifySearch = true),
+                                  icon: const Icon(Icons.search),
+                                  label: Text(
+                                    Localizations.localeOf(context).languageCode == 'fr'
+                                        ? 'Chercher avec Savify+'
+                                        : 'Search with Savify+',
+                                  ),
+                                )
+                              : null,
                         ),
                       ),
                     ),
@@ -344,6 +364,15 @@ class _MusicScreenState extends ConsumerState<MusicScreen> with TickerProviderSt
                 );
               }).toList(),
             );
+
+            final child = canSearchSavify && _showSavifySearch
+                ? Column(
+                    children: [
+                      SavifySearchPanel(query: savifyQuery, onClose: () => setState(() => _showSavifySearch = false)),
+                      Expanded(child: tabs),
+                    ],
+                  )
+                : tabs;
 
             // This tracks whether the latest scroll was the tabbar or a child widget.
             // The drawer open gesture ignores the gesture arena because it always looses to the tab view, and instead
